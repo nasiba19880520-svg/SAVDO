@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SavdoHub - O'zbekiston Chakana Savdo va POS Ekotizimi</title>
+  <meta name="description" content="O'zbekiston do'konlari, e-tijorat va bozorlar uchun zamonaviy chakana savdo, POS kassa va Qarz daftari boshqaruv platformasi.">
+  
+  <!-- FontAwesome & Google Fonts -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/pos.css">
+</head>
+<body>
+
+  <!-- Asosiy Navbar -->
+  <header class="navbar">
+    <div class="nav-container">
+      <a href="#" class="brand-logo" onclick="App.switchView('store'); return false;">
+        <div class="logo-icon">
+          <i class="fas fa-shopping-bag"></i>
+        </div>
+        <div class="logo-text">
+          <h1>SavdoHub</h1>
+          <span>Chakana Savdo Uz</span>
+        </div>
+      </a>
+
+      <!-- Navigation Tabs -->
+      <div class="nav-tabs">
+        <button class="nav-tab active" data-view="store">
+          <i class="fas fa-store"></i> E-Do'kon
+        </button>
+        <button class="nav-tab" data-view="pos">
+          <i class="fas fa-cash-register"></i> Kassa (POS)
+        </button>
+        <button class="nav-tab" data-view="debts">
+          <i class="fas fa-book-open"></i> Qarz Daftari
+        </button>
+        <button class="nav-tab" data-view="inventory">
+          <i class="fas fa-boxes"></i> Omborxona
+        </button>
+        <button class="nav-tab" data-view="analytics">
+          <i class="fas fa-chart-line"></i> Analitika
+        </button>
+      </div>
+
+      <!-- Actions (Cart) -->
+      <div class="nav-actions">
+        <button class="cart-btn" id="btn-open-cart">
+          <i class="fas fa-shopping-cart"></i>
+          <span>Savatcha</span>
+          <span class="cart-badge" id="cart-badge-count">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Body Content -->
+  <main class="main-content">
+
+    <!-- 1. E-DO'KON VIEW -->
+    <section id="view-store" class="view-section active">
+      <!-- Hero Banner -->
+      <div class="hero-banner">
+        <div class="hero-text">
+          <h2>O'zbekistonning Eng Tezkor Chakana Savdo Bozori</h2>
+          <p>Sifatli oziq-ovqat, maishiy texnika va milliy mahsulotlar. Click, Payme yoki Uzum orqali 1 daqiqada to'lang va eshigingizgacha yetkazib beramiz!</p>
+          <div class="hero-badges">
+            <span class="hero-badge-pill"><i class="fas fa-shield-alt" style="color: #10b981;"></i> 100% Kafolatlangan</span>
+            <span class="hero-badge-pill"><i class="fas fa-truck-fast" style="color: #06b6d4;"></i> Butun O'zbekiston bo'ylab</span>
+            <span class="hero-badge-pill"><i class="fas fa-wallet" style="color: #f59e0b;"></i> Nasiya va Bo'lib to'lash</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search & Category Filters -->
+      <div class="store-controls">
+        <div class="search-bar-wrap">
+          <div class="search-input-box">
+            <i class="fas fa-search"></i>
+            <input type="text" id="store-search-input" class="search-input" placeholder="Mahsulot nomi, turi yoki shtrix-kodini qidiring...">
+          </div>
+        </div>
+        <div class="categories-bar" id="categories-container">
+          <!-- Kategoriyalar JS orqali yuklanadi -->
+        </div>
+      </div>
+
+      <!-- Products Grid -->
+      <div class="products-grid" id="store-products-grid">
+        <!-- Mahsulotlar JS orqali yuklanadi -->
+      </div>
+    </section>
+
+    <!-- 2. KASSA / POS TERMINAL VIEW -->
+    <section id="view-pos" class="view-section">
+      <div class="pos-container">
+        <!-- Chap: Tovar tanlash katalogi -->
+        <div class="pos-catalog-panel">
+          <div class="pos-search-bar">
+            <div class="search-input-box" style="flex:1;">
+              <i class="fas fa-barcode"></i>
+              <input type="text" id="pos-search-input" class="search-input" placeholder="Shtrix-kodni skanerlang yoki tovar nomini yozing...">
+            </div>
+          </div>
+          <div class="pos-quick-grid" id="pos-products-grid">
+            <!-- POS tovarlari -->
+          </div>
+        </div>
+
+        <!-- O'ng: Joriy Chek va Hisob-kitob -->
+        <div class="pos-bill-panel">
+          <div class="pos-bill-header">
+            <div>
+              <h3 style="font-size:1.1rem; font-weight:800;"><i class="fas fa-receipt" style="color:var(--primary);"></i> Joriy Chek</h3>
+              <span style="font-size:0.75rem; color:var(--text-dim);" id="pos-items-count">0 ta tovar</span>
+            </div>
+            <button onclick="POS.clearBill()" style="background:transparent; border:none; color:var(--accent-rose); font-size:0.8rem; cursor:pointer; font-weight:700;">
+              <i class="fas fa-trash-alt"></i> Tozalash
+            </button>
+          </div>
+
+          <!-- Tanlangan tovarlar ro'yxati -->
+          <div class="pos-bill-items" id="pos-bill-items">
+            <!-- Bill items -->
+          </div>
+
+          <!-- Pastki hisob-kitob va To'lov -->
+          <div class="pos-bill-footer">
+            <div class="form-group" style="margin-bottom:0.5rem;">
+              <div style="display:flex; gap:0.5rem;">
+                <input type="text" id="pos-customer-name" class="form-control" placeholder="Mijoz ismi (ixtiyoriy / qarz uchun)" style="padding:0.5rem 0.8rem; font-size:0.82rem;">
+                <input type="text" id="pos-customer-phone" class="form-control" placeholder="+998 90..." style="padding:0.5rem 0.8rem; font-size:0.82rem; width:130px;">
+              </div>
+            </div>
+
+            <div style="display:flex; gap:0.5rem; align-items:center;">
+              <label style="font-size:0.8rem; color:var(--text-muted); white-space:nowrap;">Chegirma (so'm):</label>
+              <input type="number" id="pos-discount-input" class="form-control" placeholder="0" style="padding:0.4rem 0.6rem; font-size:0.85rem;">
+            </div>
+
+            <div class="pos-bill-total-box">
+              <div style="display:flex; justify-content:space-between; font-size:0.85rem; color:var(--text-muted);">
+                <span>Oraliq summa:</span>
+                <span id="pos-subtotal">0 so'm</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; font-size:1.25rem; font-weight:900; color:var(--text-main); margin-top:0.4rem;">
+                <span>JAMI:</span>
+                <span id="pos-total" style="color:var(--primary);">0 so'm</span>
+              </div>
+            </div>
+
+            <!-- To'lov tugmalari -->
+            <div class="pos-pay-actions">
+              <button class="btn-pos-pay cash" onclick="POS.processSale('naqd')">
+                <i class="fas fa-money-bill-wave"></i> Naqd pul
+              </button>
+              <button class="btn-pos-pay click" onclick="POS.processSale('karta_click')">
+                <i class="fas fa-mobile-alt"></i> Click
+              </button>
+              <button class="btn-pos-pay payme" onclick="POS.processSale('karta_payme')">
+                <i class="fas fa-credit-card"></i> Payme
+              </button>
+              <button class="btn-pos-pay uzum" onclick="POS.processSale('karta_uzum')">
+                <i class="fas fa-bolt"></i> Uzum Pay
+              </button>
+              <button class="btn-pos-pay debt" onclick="POS.processSale('qarz')">
+                <i class="fas fa-book"></i> Nasiyaga berish (Qarz daftari)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. QARZ DAFTARI (NASIYA) VIEW -->
+    <section id="view-debts" class="view-section">
+      <div class="debts-header-bar">
+        <div>
+          <h2 style="font-size:1.8rem; font-weight:800; letter-spacing:-0.5px;">📖 Qarz Daftari (Nasiyalar Hisobi)</h2>
+          <p style="color:var(--text-muted); font-size:0.9rem;">Do'koningizdagi barcha nasiyaga olingan tovarlar, muddatlar va to'lovlar nazorati.</p>
+        </div>
+        <button class="btn-checkout" style="width:auto; margin:0; padding:0.75rem 1.4rem;" onclick="Debts.openNewDebtModal()">
+          <i class="fas fa-plus-circle"></i> Yangi Nasiya Yozish
+        </button>
+      </div>
+
+      <!-- Qarz Statistikasi -->
+      <div class="debts-stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon-wrap" style="background:rgba(245,158,11,0.15); color:#f59e0b;">
+            <i class="fas fa-hand-holding-usd"></i>
+          </div>
+          <div>
+            <div class="stat-val" id="debts-total-sum" style="color:#f59e0b;">0 so'm</div>
+            <div class="stat-label">Faol Nasiyadagi Pullar</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon-wrap" style="background:rgba(99,102,241,0.15); color:#6366f1;">
+            <i class="fas fa-users"></i>
+          </div>
+          <div>
+            <div class="stat-val" id="debts-active-count">0 ta mijoz</div>
+            <div class="stat-label">Qarzdorlar Soni</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon-wrap" style="background:rgba(16,185,129,0.15); color:#10b981;">
+            <i class="fas fa-check-double"></i>
+          </div>
+          <div>
+            <div class="stat-val" id="debts-paid-count">0 ta</div>
+            <div class="stat-label">To'langan Nasiyalar</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filtr va Qidiruv -->
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
+        <div style="display:flex; gap:0.5rem;">
+          <button class="category-chip debt-filter-chip active" data-filter="all">Barchasi</button>
+          <button class="category-chip debt-filter-chip" data-filter="active">Faol Qarzlar</button>
+          <button class="category-chip debt-filter-chip" data-filter="paid">To'langanlar</button>
+        </div>
+        <div class="search-input-box" style="width:280px;">
+          <i class="fas fa-search"></i>
+          <input type="text" id="debts-search-input" class="search-input" placeholder="Mijoz ismi yoki tel..." style="padding:0.6rem 1rem 0.6rem 2.8rem;">
+        </div>
+      </div>
+
+      <!-- Qarz Kartalari Grid -->
+      <div class="debts-grid" id="debts-grid-container">
+        <!-- Debts cards -->
+      </div>
+    </section>
+
+    <!-- 4. OMBORXONA VIEW -->
+    <section id="view-inventory" class="view-section">
+      <div class="debts-header-bar">
+        <div>
+          <h2 style="font-size:1.8rem; font-weight:800; letter-spacing:-0.5px;">📦 Omborxona va Mahsulotlar Boshqaruvi</h2>
+          <p style="color:var(--text-muted); font-size:0.9rem;">Do'kondagi barcha tovarlar qoldig'i, tannarxi va sotuv narxlari.</p>
+        </div>
+        <button class="btn-checkout" style="width:auto; margin:0; padding:0.75rem 1.4rem;" id="btn-add-inventory">
+          <i class="fas fa-plus"></i> Yangi Tovar Qo'shish
+        </button>
+      </div>
+
+      <div class="inventory-table-wrap">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th>Mahsulot Nomi</th>
+              <th>Kategoriya</th>
+              <th>Sotuv Narxi</th>
+              <th>Tannarxi</th>
+              <th>Ombor Qoldig'i</th>
+              <th>Amallar</th>
+            </tr>
+          </thead>
+          <tbody id="inventory-table-body">
+            <!-- Inventory rows -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. ANALITIKA VIEW -->
+    <section id="view-analytics" class="view-section">
+      <div class="debts-header-bar">
+        <div>
+          <h2 style="font-size:1.8rem; font-weight:800; letter-spacing:-0.5px;">📊 Savdo Tahlili va Moliyaviy Ko'rsatkichlar</h2>
+          <p style="color:var(--text-muted); font-size:0.9rem;">Do'kon aylanmasi, sof foyda va to'lov turlari statistikasi.</p>
+        </div>
+      </div>
+
+      <!-- KPI Kartalari -->
+      <div class="debts-stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon-wrap" style="background:rgba(16,185,129,0.15); color:#10b981;">
+            <i class="fas fa-coins"></i>
+          </div>
+          <div>
+            <div class="stat-val" id="kpi-today-revenue" style="color:#10b981;">0 so'm</div>
+            <div class="stat-label">Bugungi Savdo Tushumi</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon-wrap" style="background:rgba(6,182,212,0.15); color:#06b6d4;">
+            <i class="fas fa-wallet"></i>
+          </div>
+          <div>
+            <div class="stat-val" id="kpi-total-revenue">0 so'm</div>
+            <div class="stat-label">Jami Savdo Aylanmasi</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon-wrap" style="background:rgba(99,102,241,0.15); color:#6366f1;">
+            <i class="fas fa-chart-pie"></i>
+          </div>
+          <div>
+            <div class="stat-val" id="kpi-profit" style="color:#a5b4fc;">0 so'm</div>
+            <div class="stat-label">Taxminiy Sof Foyda (~28%)</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon-wrap" style="background:rgba(245,158,11,0.15); color:#f59e0b;">
+            <i class="fas fa-hourglass-half"></i>
+          </div>
+          <div>
+            <div class="stat-val" id="kpi-debts" style="color:#f59e0b;">0 so'm</div>
+            <div class="stat-label">Nasiyadagi Mablag'</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grafiklar -->
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-title"><i class="fas fa-chart-bar" style="color:var(--primary);"></i> Oxirgi 7 Kunlik Savdo Dinamikasi</div>
+          <div style="height:280px; position:relative;">
+            <canvas id="sales-trend-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-title"><i class="fas fa-pie-chart" style="color:var(--secondary);"></i> To'lov Turlari Taqsimoti</div>
+          <div style="height:280px; position:relative;">
+            <canvas id="payments-dist-chart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kam Qolgan Mahsulotlar Monitoringi -->
+      <div class="chart-card" style="margin-top:1.5rem;">
+        <div class="chart-title" style="color:#f43f5e;"><i class="fas fa-exclamation-triangle"></i> Kam Qolgan Mahsulotlar (Zaxira Ogohlantirishi)</div>
+        <div id="analytics-low-stock-list">
+          <!-- Low stock items -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- SAVATCHA DRAWER -->
+  <div class="cart-drawer" id="cart-drawer">
+    <div class="cart-header">
+      <h3 style="font-size:1.15rem; font-weight:800;"><i class="fas fa-shopping-cart" style="color:var(--primary);"></i> Xarid Savatchasi</h3>
+      <button id="btn-close-cart" style="background:transparent; border:none; color:var(--text-muted); font-size:1.3rem; cursor:pointer;">&times;</button>
+    </div>
+    <div class="cart-items-list" id="cart-drawer-items">
+      <!-- Cart items -->
+    </div>
+    <div class="cart-footer">
+      <div class="cart-summary-row">
+        <span>Oraliq summa:</span>
+        <span id="cart-subtotal">0 so'm</span>
+      </div>
+      <div class="cart-summary-row">
+        <span>Yetkazib berish:</span>
+        <span id="cart-delivery-cost">25 000 so'm</span>
+      </div>
+      <div class="cart-summary-row total">
+        <span>JAMI:</span>
+        <span id="cart-grand-total">0 so'm</span>
+      </div>
+      <button class="btn-checkout" id="btn-go-checkout">
+        <i class="fas fa-credit-card"></i> Buyurtma Rasmiylashtirish
+      </button>
+    </div>
+  </div>
+
+  <!-- BUYURTMA RASMIYLASHTIRISH MODALI -->
+  <div class="modal-overlay" id="checkout-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title"><i class="fas fa-truck-fast" style="color:var(--primary);"></i> Buyurtmani Rasmiylashtirish</h3>
+        <button class="modal-close" id="btn-close-checkout">&times;</button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Ism va Familiyangiz *</label>
+        <input type="text" id="checkout-name" class="form-control" placeholder="Masalan: Sardor Rahimov">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Telefon Raqamingiz *</label>
+        <input type="text" id="checkout-phone" class="form-control" placeholder="+998 90 123 45 67" value="+998 ">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Viloyat / Hudud</label>
+        <select id="checkout-region" class="form-control">
+          <option value="Toshkent shahri">Toshkent shahri</option>
+          <option value="Toshkent viloyati">Toshkent viloyati</option>
+          <option value="Samarqand viloyati">Samarqand viloyati</option>
+          <option value="Farg'ona viloyati">Farg'ona viloyati</option>
+          <option value="Andijon viloyati">Andijon viloyati</option>
+          <option value="Namangan viloyati">Namangan viloyati</option>
+          <option value="Buxoro viloyati">Buxoro viloyati</option>
+          <option value="Xorazm viloyati">Xorazm viloyati</option>
+          <option value="Qashqadaryo viloyati">Qashqadaryo viloyati</option>
+          <option value="Surxondaryo viloyati">Surxondaryo viloyati</option>
+          <option value="Navoiy viloyati">Navoiy viloyati</option>
+          <option value="Jizzax viloyati">Jizzax viloyati</option>
+          <option value="Sirdaryo viloyati">Sirdaryo viloyati</option>
+          <option value="Qoraqalpog'iston Respublikasi">Qoraqalpog'iston Resp.</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Yetkazish Manzili (Ko'cha, uy raqami) *</label>
+        <input type="text" id="checkout-address" class="form-control" placeholder="Masalan: Chilonzor 7, 12-uy">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">To'lov Usulini Tanlang:</label>
+        <div class="payment-methods-grid">
+          <div class="payment-method-card selected" data-method="click">
+            <div class="payment-icon pay-click">C</div>
+            <div><b>Click Evolution</b><div style="font-size:0.75rem; color:var(--text-dim);">Onlayn to'lov</div></div>
+          </div>
+          <div class="payment-method-card" data-method="payme">
+            <div class="payment-icon pay-payme">P</div>
+            <div><b>Payme</b><div style="font-size:0.75rem; color:var(--text-dim);">Onlayn to'lov</div></div>
+          </div>
+          <div class="payment-method-card" data-method="uzum">
+            <div class="payment-icon pay-uzum">U</div>
+            <div><b>Uzum Pay</b><div style="font-size:0.75rem; color:var(--text-dim);">Tezkor to'lov</div></div>
+          </div>
+          <div class="payment-method-card" data-method="cash">
+            <div class="payment-icon pay-cash"><i class="fas fa-hand-holding-dollar"></i></div>
+            <div><b>Naqd Pul</b><div style="font-size:0.75rem; color:var(--text-dim);">Qabul qilganda</div></div>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-checkout" onclick="App.submitCheckout()">
+        <i class="fas fa-check-circle"></i> Xaridni Tasdiqlash
+      </button>
+    </div>
+  </div>
+
+  <!-- BUYURTMA MUVAFFAQIYATLI MODALI -->
+  <div class="modal-overlay" id="order-success-modal">
+    <div class="modal-card" style="text-align:center;">
+      <div style="font-size:3.5rem; color:var(--primary); margin-bottom:1rem;">
+        <i class="fas fa-circle-check"></i>
+      </div>
+      <h3 style="font-size:1.5rem; font-weight:800; margin-bottom:0.5rem;">Buyurtmangiz Qabul Qilindi!</h3>
+      <p style="color:var(--text-muted); margin-bottom:1.5rem;">Tez orada operatorimiz siz bilan bog'lanadi va yetkazib berish boshlanadi.</p>
+      
+      <div style="background:rgba(255,255,255,0.04); padding:1rem; border-radius:var(--radius-md); border:1px dashed var(--border-glass); margin-bottom:1.5rem;">
+        <div style="font-size:0.85rem; color:var(--text-muted);">Buyurtma Kuzatuv Raqami:</div>
+        <div style="font-size:1.3rem; font-weight:800; color:var(--primary);" id="success-order-number">UZ-2026-XXXX</div>
+      </div>
+
+      <button class="btn-checkout" onclick="document.getElementById('order-success-modal').classList.remove('active');">
+        Do'konga Qaytish
+      </button>
+    </div>
+  </div>
+
+  <!-- TO'LOV SIMULYATORI MODALI (CLICK / PAYME / UZUM) -->
+  <div class="modal-overlay" id="payment-simulator-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div style="display:flex; align-items:center; gap:0.6rem;">
+          <div id="pay-modal-badge" class="payment-icon pay-click">C</div>
+          <h3 class="modal-title" id="pay-modal-provider-title">To'lov</h3>
+        </div>
+        <button class="modal-close" onclick="Payments.closeModal()">&times;</button>
+      </div>
+
+      <div id="pay-main-section">
+        <div style="background:rgba(255,255,255,0.03); padding:1rem; border-radius:var(--radius-md); text-align:center; margin-bottom:1.2rem; border:1px solid var(--border-glass);">
+          <div style="font-size:0.85rem; color:var(--text-muted);">To'lanadigan Summa:</div>
+          <div style="font-size:1.8rem; font-weight:800; color:var(--primary);" id="pay-modal-amount">0 so'm</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" id="pay-modal-input-label">Telefon yoki Karta raqami:</label>
+          <input type="text" id="pay-modal-account-input" class="form-control" placeholder="+998 90 123 45 67">
+        </div>
+
+        <button class="btn-checkout" id="btn-confirm-pay" onclick="Payments.confirmPayment()">
+          <i class="fas fa-shield-alt"></i> To'lovni Tasdiqlash
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- YANGI QARZ YOZISH MODALI -->
+  <div class="modal-overlay" id="new-debt-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title"><i class="fas fa-book" style="color:#f59e0b;"></i> Yangi Nasiya Qarz Yozish</h3>
+        <button class="modal-close" onclick="Debts.closeNewDebtModal()">&times;</button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Mijoz Ismi va Familiyasi *</label>
+        <input type="text" id="new-debt-name" class="form-control" placeholder="Masalan: Nodirbek Karimov">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Telefon Raqami *</label>
+        <input type="text" id="new-debt-phone" class="form-control" placeholder="+998 90 123 45 67">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Qarz Summasi (so'm) *</label>
+        <input type="number" id="new-debt-amount" class="form-control" placeholder="Masalan: 350000">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Olingan Tovarlar Ro'yxati *</label>
+        <input type="text" id="new-debt-items" class="form-control" placeholder="Masalan: 2x Yog', 5x Samarqand non, 1kg Shakar">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">To'lov Muddati (Qaytarish sanasi) *</label>
+        <input type="date" id="new-debt-duedate" class="form-control">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Qo'shimcha Izoh (Ixtiyoriy)</label>
+        <input type="text" id="new-debt-notes" class="form-control" placeholder="Masalan: Oylik tushganda beradi">
+      </div>
+
+      <button class="btn-checkout" style="background:#f59e0b; color:#451a03;" onclick="Debts.submitNewDebt()">
+        <i class="fas fa-save"></i> Nasiya Qarzni Saqlash
+      </button>
+    </div>
+  </div>
+
+  <!-- QARZNI TO'LASH MODALI -->
+  <div class="modal-overlay" id="pay-debt-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title"><i class="fas fa-hand-holding-usd" style="color:var(--primary);"></i> Qarzni To'lash</h3>
+        <button class="modal-close" onclick="Debts.closePayModal()">&times;</button>
+      </div>
+
+      <div style="margin-bottom:1.2rem;">
+        <span style="color:var(--text-muted); font-size:0.9rem;">Mijoz:</span>
+        <h4 id="pay-debt-customer-name" style="font-size:1.15rem; font-weight:700; color:var(--text-main);">-</h4>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">To'lanayotgan Summa (so'm):</label>
+        <input type="number" id="pay-debt-amount-input" class="form-control" placeholder="0">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">To'lov Turi:</label>
+        <select id="pay-debt-type-select" class="form-control">
+          <option value="naqd">Naqd pul</option>
+          <option value="click">Click Evolution</option>
+          <option value="payme">Payme</option>
+          <option value="uzum">Uzum Pay</option>
+        </select>
+      </div>
+
+      <button class="btn-checkout" onclick="Debts.submitDebtPayment()">
+        <i class="fas fa-check"></i> To'lovni Qabul Qilish
+      </button>
+    </div>
+  </div>
+
+  <!-- YANGI TOVAR QO'SHISH MODALI (OMBORXONA) -->
+  <div class="modal-overlay" id="new-product-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title"><i class="fas fa-box-open" style="color:var(--primary);"></i> Yangi Mahsulot Qo'shish</h3>
+        <button class="modal-close" id="btn-close-new-product">&times;</button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Mahsulot Nomi *</label>
+        <input type="text" id="new-prod-title" class="form-control" placeholder="Masalan: Samarqand Patir Noni">
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.8rem;">
+        <div class="form-group">
+          <label class="form-label">Kategoriya *</label>
+          <select id="new-prod-category" class="form-control">
+            <option value="Oziq-ovqat">Oziq-ovqat</option>
+            <option value="Maishiy texnika">Maishiy texnika</option>
+            <option value="Elektronika">Elektronika</option>
+            <option value="Kiyim-kechak">Kiyim-kechak</option>
+            <option value="Idish-tovoq">Idish-tovoq</option>
+            <option value="Boshqa">Boshqa</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Birligi</label>
+          <input type="text" id="new-prod-unit" class="form-control" placeholder="dona / kg / litr" value="dona">
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.8rem;">
+        <div class="form-group">
+          <label class="form-label">Sotuv Narxi (so'm) *</label>
+          <input type="number" id="new-prod-price" class="form-control" placeholder="15000">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tannarxi (so'm)</label>
+          <input type="number" id="new-prod-cost-price" class="form-control" placeholder="10000">
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.8rem;">
+        <div class="form-group">
+          <label class="form-label">Ombor Qoldig'i (Miqdor) *</label>
+          <input type="number" id="new-prod-stock" class="form-control" placeholder="50">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Shtrix-kod (Barcode)</label>
+          <input type="text" id="new-prod-barcode" class="form-control" placeholder="47800...">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Rasm Havolasi (URL)</label>
+        <input type="text" id="new-prod-img" class="form-control" placeholder="https://images.unsplash.com/...">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Tavsif (Ixtiyoriy)</label>
+        <textarea id="new-prod-desc" class="form-control" rows="2" placeholder="Mahsulot haqida qisqacha ma'lumot"></textarea>
+      </div>
+
+      <button class="btn-checkout" onclick="App.submitNewProduct()">
+        <i class="fas fa-plus"></i> Mahsulotni Saqlash
+      </button>
+    </div>
+  </div>
+
+  <!-- THERMAL KASSA CHEKI MODALI -->
+  <div class="modal-overlay" id="receipt-modal">
+    <div class="modal-card" style="max-width: 420px; background: #0f172a;">
+      <div class="modal-header">
+        <h3 class="modal-title"><i class="fas fa-receipt" style="color:var(--primary);"></i> Kassa Cheki</h3>
+        <button class="modal-close" onclick="document.getElementById('receipt-modal').classList.remove('active')">&times;</button>
+      </div>
+
+      <div id="thermal-receipt-content">
+        <!-- Thermal Receipt Dinamik Yuklanadi -->
+      </div>
+
+      <div style="display:flex; gap:0.8rem; margin-top:1.2rem;">
+        <button class="btn-checkout" style="flex:1; background:var(--primary); color:#042f2e;" onclick="window.print()">
+          <i class="fas fa-print"></i> Chekni Chop Etish
+        </button>
+        <button class="btn-checkout" style="width:auto; background:rgba(255,255,255,0.1); color:#fff;" onclick="document.getElementById('receipt-modal').classList.remove('active')">
+          Yopish
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Custom Scripts -->
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/payments.js"></script>
+  <script src="/static/js/pos.js"></script>
+  <script src="/static/js/debts.js"></script>
+  <script src="/static/js/analytics.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
